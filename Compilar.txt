@@ -1,0 +1,6 @@
+ToneLens 0.1.1 - correccion del editor VST3
+Se agrega HAVE_DGL al compilador y una comprobacion que impide generar un plugin sin editor.
+En macOS instala Xcode Command Line Tools si faltan: xcode-select --install
+Desde esta carpeta ejecuta: bash BuildMac.sh
+El resultado queda en local/ToneLens.vst3. Cierra Live y reemplaza el paquete anterior completo por el nuevo. No mezcles archivos de ambas versiones. Escanea de nuevo.
+La compilacion y apertura en macOS no han sido verificadas en este entorno Linux. La firma local no equivale a notarizacion.
