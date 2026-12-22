@@ -2,6 +2,8 @@ name: Build ToneLens macOS
 on:
   push:
     paths:
+      - '.github/workflows/build-macos.yml'
+      - 'release/**'
       - 'ToneLens/**'
       - 'DPF-main/**'
       - 'BuildMac.sh'
@@ -18,7 +20,7 @@ jobs:
         run: bash BuildMac.sh
       - name: Verify architectures and signature
         run: |
-          lipo -verify_arch arm64 x86_64 local/ToneLens.vst3/Contents/MacOS/ToneLens
+          lipo local/ToneLens.vst3/Contents/MacOS/ToneLens -verify_arch arm64 x86_64
           codesign --verify --deep --strict local/ToneLens.vst3
       - name: Package
         run: |
