@@ -1,0 +1,33 @@
+name: Build ToneLens macOS
+on:
+  push:
+    paths:
+      - 'ToneLens/**'
+      - 'DPF-main/**'
+      - 'BuildMac.sh'
+      - 'Info.plist'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal VST3
+        run: bash BuildMac.sh
+      - name: Verify architectures and signature
+        run: |
+          lipo -verify_arch arm64 x86_64 local/ToneLens.vst3/Contents/MacOS/ToneLens
+          codesign --verify --deep --strict local/ToneLens.vst3
+      - name: Package
+        run: |
+          mkdir -p package
+          ditto local/ToneLens.vst3 package/ToneLens.vst3
+          ditto release/ToneLensBridge package/ToneLensBridge
+          ditto -c -k --keepParent package ToneLens-Mac-Live.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ToneLens-Mac-Live
+          path: ToneLens-Mac-Live.zip
+          if-no-files-found: error
