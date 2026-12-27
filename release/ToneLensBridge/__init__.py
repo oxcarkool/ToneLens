@@ -17,6 +17,12 @@ def walk(devices):
 
 def label(p,v):
     try:
+        try:
+            items=p.value_items
+            if len(items)>1 and p.max>p.min:
+                return norm(items[round((v-p.min)*(len(items)-1)/(p.max-p.min))])
+        except Exception:
+            pass
         return norm(p.str_for_value(v))
     except Exception:
         return ''
@@ -41,20 +47,21 @@ def apply(song,k):
         raise ValueError('Tonalidad no valida')
     i=(k-1)%12
     roots={NOTES[i],FLATS[i],NOTES[i]+FLATS[i],FLATS[i]+NOTES[i]}
-    modes={'minor','naturalminor','minornatural','min','aeolian'} if k>12 else {'major','maj','ionian'}
+    modes={'minor','naturalminor','minornatural','naturalmin','minnatural','min','aeolian'} if k>12 else {'major','maj','ionian'}
     plan=[]
     for tr in list(song.tracks)+list(song.return_tracks)+[song.master_track]:
         for dev in walk(tr.devices):
             if not dev.is_active:
                 continue
-            params={norm(p.name):p for p in dev.parameters}
+            params={norm(getattr(p,'original_name',p.name)):p for p in dev.parameters}
+            params.update({norm(p.name):p for p in dev.parameters})
             def get(names):
                 for name in names:
                     if name in params:
                         return params[name]
                 raise ValueError('Usa Configure para exponer Root y Scale')
-            scale=get(('scale','scaletype','mode','scaleselect'))
-            root=get(('root','rootnote','key','scaleroot','rootkey','keyroot'))
+            scale=get(('scale','scaletype','mode','scaleselect','scalename','scalechoice'))
+            root=get(('root','rootnote','key','scaleroot','rootkey','keyroot','rootnoteselect'))
             plan.extend([locate(scale,modes),locate(root,roots)])
     if not plan:
         raise ValueError('No se encontro Waves Tune Real-Time activo')
@@ -80,9 +87,15 @@ class ToneLensBridge(ControlSurface):
         super().__init__(c_instance=c_instance)
         self.last=None
         self.started=time.time()
+        self.pulse=0
+        self.log_message("ToneLensBridge 0.2.0 loaded")
     def update_display(self):
         super().update_display()
         try:
+            now=time.time()
+            if now>=getattr(self,"pulse",0):
+                with open(PATH+".live","w") as f: f.write("0.2.0")
+                self.pulse=now+1
             t=os.path.getmtime(PATH)
             if t<self.started or t==self.last or time.time()-t>3:
                 return

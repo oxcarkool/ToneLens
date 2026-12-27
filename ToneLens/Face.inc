@@ -4,9 +4,11 @@
             fillPaint(linearGradient(x,y,x,y+h,top,bottom));fill();
         };
         plate(-1,-1,562,352,0,Color(22,22,23),Color(52,52,55));
-        label(44,25,12,"RESET",0xcad1da);
+        box(90,9,100,32,v[7]&&!v[0]?0x12604d:0x333c49);
+        label(140,25,14,v[7]?(v[0]?"AUTO II":"AUTO ON"):"AUTO OFF",v[7]?0x89ffe1:0xd2deef);
+        box(6,9,76,32,flash?0x168659:0x333c49);label(44,25,12,"RESET",0xcad1da);
         label(254,24,22,"Key",0xf2f6ff);label(322,24,22,"Detector",0xa7d6ff);
-        label(507,25,12,v[0]?"HOLD  II":"LIVE  >",v[0]?0xd6bcff:0x96d9ff);
+        label(507,25,12,v[0]?"HOLD":current()?"GLOBAL":"LISTEN",v[0]?0xd6bcff:0x96d9ff);
         plate(35,59,490,216,105,Color(3,6,16),Color(57,48,94));
         plate(28,50,504,216,108,Color(198,241,255),Color(160,133,255));
         plate(31,55,498,204,102,Color(121,201,247),Color(206,215,255));
@@ -29,11 +31,14 @@
             beginPath();circle(px[i],py[i],1+i%4);fillColor(6,37,72,103);fill();
         }
         int k=current();
+        char progress[48];
+        snprintf(progress,sizeof(progress),"%02d:%02d  /  %s",v[6]/60,v[6]%60,v[0]?"HOLD":k?(v[5]?"SONG KEY":"ESTIMATE"):v[6]<15?"SONG ANALYSIS":"INSUFFICIENT DATA");
+        label(280,84,13,progress);
         label(87,153,27,"<",0xa6d6ff);label(473,153,27,">",0xa6d6ff);
         if(k){
             for(int dx=0;dx<3;dx++)label(215+dx,145,99,root(k));
             label(357,168,35,k>12?"Minor":"Major");
-        }else label(280,152,32,"Listening...");
+        }else label(280,152,23,v[6]<15?"Analyzing song...":"Need more harmony");
         if(options){
             for(int i=0;i<3;i++){
                 int t=v[2+i];box(77+i*137,210,132,31,0x102848);
@@ -50,4 +55,9 @@
         plate(215,288,130,30,15,Color(23,60,106),Color(42,127,200));
         label(280,303,14,"TRANSMIT KEY",k?0xffffff:0xaabed8);
         label(404,303,12,"A = 440 HZ",0xd8dcdf);
-        label(280,337,11,"ToneLens   /   "+status,0xc1cbdf);
+        label(68,337,11,"ToneLens 0.3.6",0xc1cbdf);
+        label(155,337,11,online?"LIVE OK":"OFFLINE",online?0x76f1b0:0xffb468);
+        const char* states[]={"Esperando tonalidad","Bridge sin conexion","Enviando a Live...","Live confirmo nota y modo","Revisa Root y Scale en Waves","Error de envio","Sin respuesta de Live"};
+        std::string line=online?"Bridge conectado":"Activa ToneLensBridge en Control Surface";
+        if(v[7]&&online)line=v[0]?"AUTO pausado":states[v[8]>=0&&v[8]<=6?v[8]:5];
+        label(370,337,11,status.empty()?line:status,0xeaf2ff);
