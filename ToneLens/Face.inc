@@ -54,8 +54,8 @@
         plate(211,284,138,38,19,Color(194,234,255),Color(179,160,255));
         plate(215,288,130,30,15,Color(23,60,106),Color(42,127,200));
         label(280,303,14,"TRANSMIT KEY",k?0xffffff:0xaabed8);
-        label(404,303,12,"A = 440 HZ",0xd8dcdf);
-        label(68,337,11,"ToneLens 0.3.6",0xc1cbdf);
+        label(420,303,12,v[0]?"HOLD":!k?"TUNING AUTO":!v[5]?"CONF LOW":v[5]<12?"CONF MED":"CONF HIGH",0xd8dcdf);
+        label(68,337,11,"ToneLens 0.4.0",0xc1cbdf);
         label(155,337,11,online?"LIVE OK":"OFFLINE",online?0x76f1b0:0xffb468);
         const char* states[]={"Esperando tonalidad","Bridge sin conexion","Enviando a Live...","Live confirmo nota y modo","Revisa Root y Scale en Waves","Error de envio","Sin respuesta de Live"};
         std::string line=online?"Bridge conectado":"Activa ToneLensBridge en Control Surface";

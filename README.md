@@ -1,4 +1,4 @@
-# ToneLens 0.3.6
+# ToneLens 0.4.0
 
 Detector de tonalidad global mayor y menor para Ableton Live en macOS. El VST3 analiza la señal recibida desde RESET. El puente de Live permite enviar la nota y el modo a Waves Tune Real-Time.
 
@@ -15,3 +15,9 @@ Inserta ToneLens en una mezcla con contenido armónico. Pulsa RESET al cambiar d
 ## Pruebas
 
 Ejecuta `bash test.sh` con un compilador C++17. Las pruebas usan señales sintéticas y simulan parámetros del host. La integración con Live y Waves requiere una prueba en Mac.
+
+## Motor 0.4.0
+
+El detector combina perfiles de clases de altura, correlación de Krumhansl-Schmuckler, registro grave y cadencias. Estima la desviación de afinación y descarta ventanas de ruido de banda ancha. CONF LOW, MED y HIGH resumen el margen entre las dos primeras candidatas y la estabilidad. Son indicaciones heurísticas, sin calibración estadística. La actualización mantiene la ruta de audio directa y requiere más cálculo que 0.3.6.
+
+Stress.cpp comprueba 48 señales de 15 segundos a 48 kHz con desviaciones de ±31 cents y ráfagas de ruido. El resultado sintético no predice la precisión en mezclas reales.

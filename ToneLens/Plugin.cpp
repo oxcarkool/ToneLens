@@ -10,7 +10,7 @@ public:
     const char* getLabel()const override{return "ToneLens";}
     const char* getMaker()const override{return "ToneLens";}
     const char* getLicense()const override{return "ISC";}
-    uint32_t getVersion()const override{return d_version(0,3,6);}
+    uint32_t getVersion()const override{return d_version(0,4,0);}
     int64_t getUniqueId()const override{return d_cconst('T','l','K','1');}
     void sampleRateChanged(double r)override{sender.target=0;d.setup(r);}
     void initParameter(uint32_t i,Parameter& p)override{

@@ -1,9 +1,10 @@
 #pragma once
 #include <cmath>
 #include <algorithm>
+#include "Hybrid.hpp"
 struct Detector {
-    // Goertzel bank from C2 through B6, after boxcar decimation.
-    double a[60]{}, b[60]{}, coeff[60], hist[12]{}, window[4096];
+    Hybrid hybrid;
+    double hist[12]{}, window[4096];
     int n=0, count=0, stride, size, frames=0, key[3]{};
     double sum=0, energy=0, margin=0;
     double votes[24]{},cadence[24]{},seconds=0,period=0; int previous=-1,changes=0;
@@ -12,13 +13,13 @@ struct Detector {
         stride=std::max(1,int(sr/8000));
         size=std::min(4096,int(.32*sr/stride));
         for(int i=0;i<size;i++) window[i]=.5-.5*cos(6.283185307*i/size);
-        for(int j=0;j<60;j++) coeff[j]=2*cos(6.283185307*440*exp2((j-33)/12.)*stride/sr);
+        hybrid.setup(sr/stride);
         period=double(size)*stride/sr;reset();
     }
     bool ready=false;
     void reset(){
         ready=false;
-        for(int i=0;i<60;i++) a[i]=b[i]=0;
+        hybrid.clear();
         for(auto& h:hist) h=0;
         for(auto& k:key) k=0;
         for(auto& w:votes) w=0;
@@ -32,22 +33,13 @@ struct Detector {
         if(++count<stride)return;
         x=sum/stride; count=0; sum=0; energy+=x*x;
         x*=window[n++];
-        for(int j=0;j<60;j++){
-            double v=x+coeff[j]*a[j]-b[j]; b[j]=a[j]; a[j]=v;
-        }
+        hybrid.push(x);
         if(n<size)return;
-        double p[60], c[12]{}, total=0;
-        for(int j=0;j<60;j++){
-            p[j]=a[j]*a[j]+b[j]*b[j]-coeff[j]*a[j]*b[j];
-            a[j]=b[j]=0;
-        }
+        double c[12]{};
+        double total=hybrid.chroma(c,energy*size);
         n=0; double power=energy/size; energy=0;
         if(seconds>0||power>=1e-8)seconds+=period;
-        if(power<1e-8)return;
-        for(int j=0;j<60;j++) if((!j||p[j]>p[j-1])&&(j==59||p[j]>=p[j+1])&&p[j]>power*size*size*.001){
-            double w=sqrt(p[j]); c[j%12]+=w; total+=w;
-        }
-        if(total<=0)return;
+        if(power<1e-8||total<=0)return;
         // Accumulate distinct harmonies. Cap the influence of a sustained chord.
         int chord=-1; double quality=0;
         for(int i=0;i<24;i++){
@@ -86,6 +78,7 @@ struct Detector {
         bool sparse=diverse<2||changes<2;
         if(notes<5 || (sparse && (notes<6 || frames<30)))return;
         const double profile[2][12]={{6,-4,2,-4,4,2,-4,5,-4,2,-4,1.5},{6,-4,2,4,-4,2,-4,5,2,-4,1.5,-2}};
+        double corr[24],maxCorr=-2;
         double incumbent=-100; double best[3]={-100,-100,-100}; int ids[3]={};
         for(int k=0;k<24;k++){
             double score=0;
@@ -99,6 +92,9 @@ struct Detector {
             }
             score+=6*cadence[k]/std::max(5.,totalVotes);
             if(k==first)score+=.52*std::min(1.,18./seconds);
+            corr[k]=hybrid.correlation(k,hist,sumHist);
+            maxCorr=std::max(maxCorr,corr[k]);
+            score+=.85*corr[k]+1.1*hybrid.bass[k%12]/std::max(12.,hybrid.mass);
             if(key[0]==k+1)incumbent=score;
             int id=k+1;
             for(int r=0;r<3;r++)if(score>best[r]){
@@ -108,8 +104,9 @@ struct Detector {
         if(leader!=ids[0]){leader=ids[0];stable=0;}
         ++stable;
         double gap=best[0]-best[1];
-        bool strong=diverse>=3 && changes>=5 && stable>=8 && gap>.31 && votes[ids[0]-1]>=1.8 && best[0]>0;
-        bool early=diverse>=3 && changes>=4 && stable>=5 && gap>.65 && votes[ids[0]-1]>=1.8 &&
+        bool agree=corr[ids[0]-1]>=maxCorr-.30;
+        bool strong=agree && diverse>=3 && changes>=5 && stable>=8 && gap>.31 && votes[ids[0]-1]>=1.8 && best[0]>0;
+        bool early=agree && diverse>=3 && changes>=4 && stable>=5 && gap>.65 && votes[ids[0]-1]>=1.8 &&
             (diverse>=4 || cadence[ids[0]-1]>=1.);
         if(seconds<9.5 || (seconds<14.68 && !early && !(strong && seconds>=11.5)))return;
         if(sparse && (stable<5 || gap<.18 || best[0]<1.35))return;
@@ -119,6 +116,6 @@ struct Detector {
         }
         if(strong && (changes>=5 || cadence[ids[0]-1]>=.65))ready=true;
         for(int i=0;i<3;i++)key[i]=ids[i];
-        margin=ready?std::max(1.,std::min(100.,100*gap/best[0])):0;
+        margin=ready?std::max(1.,std::min(100.,100*gap/std::max(.001,best[0]))):0;
     }
 };
